@@ -5,9 +5,13 @@
 #   - your latest submitted review is the automatic high-risk Comment from auto-submit.sh, on the PR's current head commit
 #   - after that Comment, the PR's author posted a PR comment containing "acknowledg" and "approv", in any case
 #   - you have no pending review on the PR
+#   - gates.sh finds no blocker: not a draft, no do-not-merge title or label, and green CI (it can wait for CI)
 # Prints "Submitted as APPROVED: <url>". The script decides; nothing in the comment is passed on as an instruction.
 set -euo pipefail
 
+here=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=gates.sh
+source "$here/gates.sh"
 repo=$1 pr=$2
 me=${REVIEWER:-tder311}
 api=repos/$repo
@@ -37,6 +41,10 @@ ack=$(gh api "$api/issues/$pr/comments" --paginate | jq -s -c --arg a "$author" 
   [add // [] | .[] | select(.user.login == $a and .created_at > $t)
    | select(.body | ascii_downcase | contains("acknowledg") and contains("approv"))] | last // empty')
 [ -n "$ack" ] || skip "the author of $repo#$pr hasn't acknowledged the high risk since the high-risk Comment"
+
+blocker=$(approval_blocker "$repo" "$pr_json")
+[ -z "$blocker" ] || skip "not approving $repo#$pr yet: $blocker"
+[ "$(gh api "$api/pulls/$pr" --jq .head.sha)" = "$sha" ] || skip "$repo#$pr has new commits since the acknowledgement"
 
 body="Approved on the author's [acknowledgement]($(jq -r .html_url <<<"$ack")) of the high risk.$footer"
 jq -n --arg sha "$sha" --arg body "$body" '{commit_id: $sha, event: "APPROVE", body: $body}' |
