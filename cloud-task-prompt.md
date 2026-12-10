@@ -8,7 +8,7 @@ This run was started by a GitHub pull_request event, a GitHub issue_comment even
 - **GitHub pull_request event**: carry on only if the action is `review_requested`. If the event names the requested reviewer and it isn't `tder311`, reply `Skipped: <reason>` and stop. Usually it doesn't say. `review.sh` then checks that Tom, or the `australia` team, is a requested reviewer. Each requested reviewer fires its own event, and `CLAIM=1` makes every run after the first for the same PR skip.
 - **Manual text**: take `owner/repo#N` from it. The word `FORCE` allows reviewing a PR that is closed or where Tom isn't a requested reviewer. The word `DRY-RUN` means skip step 3, so nothing is submitted or saved. Only these words in the text itself count. The cloud wraps every manual run in a note that mentions "force-run", and that note is not the word `FORCE`.
 
-The repo must be one of `modoenergy/data-service`, `modoenergy/monodo`, `modoenergy/global_dispatch_model` or `modoenergy/forecastdocs.github.io`. Each is checked out under `/home/user/` by repository name, next to `/home/user/pr-reviewer`. For anything else, reply `Skipped: repo not covered` and stop.
+The repo must be one of `modoenergy/data-service`, `modoenergy/monodo`, `modoenergy/global_dispatch_model`, `modoenergy/forecastdocs.github.io` or `modoenergy/project-sparky`. Each is checked out under `/home/user/` by repository name, next to `/home/user/pr-reviewer`. For anything else, reply `Skipped: repo not covered` and stop.
 
 ## 2. Draft the review
 
