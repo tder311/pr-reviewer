@@ -18,11 +18,12 @@ Nits and Pre-existing findings stay in Tom's brief unless he adds them, so keep 
 ## 3. Triage for Tom
 
 - `risk`: low (docs, tests, additive changes behind a flag), medium (ordinary changes), or high (data written to production tables, schedules and infrastructure, market-facing numbers, migrations, auth). The change sets the tier, not the author.
+- `risk_reason`: one or two sentences on what puts the change in that tier. On a high-risk PR it's posted in the review so the author knows what to cover before merging, so write it to them in the same voice as the comments.
 - `look_yourself`: the 1 to 3 things automated review can't judge and Tom should read himself, such as direction, assumptions about external data, rollout and rollback, or design others will copy. Point at file:line. Include anything verifiers were unsure about that matters.
 - `explainer`: 2 to 4 sentences on what the touched code does and how this change alters it, for someone who hasn't read this module recently.
 - `already_raised`: copy the list at the end of this prompt.
 - `author_questions`: what the author must confirm or answer before merge. That includes assumptions about external data the repo can't settle, and problems raised earlier on this PR, by Tom or anyone else, that haven't been fixed or answered. Set the same bar as for Important: ask only where the wrong answer would break something. Write each to the author in the same voice as the comments, in 1 or 2 sentences. They're posted in the review's summary. Tom's earlier threads, at the end of this prompt, are his unresolved threads from earlier reviews. Settled ones are resolved automatically. Ask about each one that isn't settled, naming its path:line and what's still missing. Leave the list empty if nothing must be answered before merge. Points only Tom can judge belong in `look_yourself`.
-- `verdict`: the decision to submit, and the one sentence that settles it. It is acted on automatically. APPROVE approves the PR in Tom's name, except on a high-risk PR: there the review is posted as a comment, and the approval waits for Tom.
+- `verdict`: the decision to submit, and the one sentence that settles it. It is acted on automatically. APPROVE approves the PR in Tom's name at any risk tier, once its CI is green. Risk never changes the verdict: on a high-risk PR the review also gives `risk_reason`, and covering it is the author's job.
   - REQUEST_CHANGES if any Important finding is a definite problem.
   - COMMENT if the only Important findings are questions about intent, or `author_questions` isn't empty.
   - APPROVE otherwise. Nits and Pre-existing findings never block approval.

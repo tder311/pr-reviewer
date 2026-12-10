@@ -2,7 +2,7 @@
 # Acts on the verdict: submits the review in your name, or holds it as a pending review for you to decide.
 # ./auto-submit.sh runs/<owner>__<repo>-<pr>
 # Prints "Submitted as <state>: <url>", or "Held for you: <reason>." followed by what post-pending.sh did.
-# A high-risk PR is never approved: an Approve verdict is posted as a comment, and it adds "Approval waits for you".
+# A high-risk PR is approved like any other, and its review tells the author what makes it high risk.
 # Before submitting, it resolves your earlier threads that both rechecks say are settled.
 # It holds if you submitted a review of your own after the run started (meta.json "started").
 # An Approve becomes a Comment that says "Not approving yet: <reason>" when gates.sh blocks it: a draft, a do-not-merge
@@ -24,7 +24,6 @@ important=$(jq '[.findings[] | select(.severity == "Important")] | length' "$run
 questions=$(jq '.author_questions // [] | length' "$run/draft.json")
 footer=$'\n\n---\n_Posted automatically by my PR review agent; I haven\'t read this one myself yet._'
 extra=""
-awaiting=""
 
 hold() {
   echo "Held for you: $1."
@@ -34,7 +33,7 @@ hold() {
 [ -z "$failed" ] || hold "a stage failed (${failed# }), so the review may be incomplete"
 # The approval gates can wait for CI, so they run before the checks on the PR's state below.
 notyet=""
-if [ "$decision" = APPROVE ] && [ "$risk" != high ]; then
+if [ "$decision" = APPROVE ]; then
   notyet=$(approval_blocker "$repo" "$(gh api "repos/$repo/pulls/$pr" | jq --arg sha "$sha" '.head.sha = $sha')")
 fi
 [ "$(gh api "repos/$repo/pulls/$pr" --jq '"\(.state) \(.head.sha)"')" = "open $sha" ] ||
@@ -54,11 +53,7 @@ case $decision in
     open=$(($(jq length "$run/threads.json" 2>/dev/null || echo 0) - $(jq '[.[] | select(.resolve)] | length' "$run/rechecked.json" 2>/dev/null || echo 0)))
     [ "$open" = 0 ] || hold "the verdict is Approve, but $open of your earlier threads still need an answer"
     event=APPROVE
-    if [ "$risk" = high ]; then
-      event=COMMENT awaiting=1
-      # ack-approve.sh looks for the first sentence, so keep it word for word.
-      extra=$'\n\nThis is a high-risk change, so I\'ll approve it myself once I\'ve read it. If you\'ve checked the risk and want it approved sooner, reply "high risk acknowledged, please approve".'
-    elif [ -n "$notyet" ]; then
+    if [ -n "$notyet" ]; then
       event=COMMENT
       extra=$'\n\n'"Not approving yet: $notyet"
       echo "Not approving yet: $notyet"
@@ -76,6 +71,14 @@ case $decision in
     hold "the draft has no verdict"
     ;;
 esac
+# A high-risk PR gets the same decision as any other, but the review tells the author what makes it high risk.
+if [ "$risk" = high ]; then
+  reason=$(jq -r '.risk_reason // ""' "$run/draft.json")
+  note="This is a high-risk change${reason:+: $reason}"
+  [ -n "$reason" ] || note+="."
+  [ "$event" != APPROVE ] || note+=" I'm approving, but it's up to you to make sure that's covered before you merge."
+  extra=$'\n\n'"$note$extra"
+fi
 # Resolve your earlier threads that both checks say are settled, and say so in the review.
 resolved=0
 for id in $(jq -r '.[] | select(.resolve) | .root_id' "$run/rechecked.json" 2>/dev/null); do
@@ -114,4 +117,3 @@ if ! out=$(submit "$(payload false)" 2>&1); then
   out=$(submit "$(payload true)")
 fi
 echo "$out"
-[ -z "$awaiting" ] || echo "Approval waits for you: it's high risk."

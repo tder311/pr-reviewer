@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Approval gates shared by auto-submit.sh and ack-approve.sh. Source it, then:
+# Approval gates used by auto-submit.sh. Source it, then:
 #   approval_blocker owner/repo <pr json>   prints why the PR can't be approved yet, as one sentence, or nothing.
 # It blocks a draft, a title or label with "WIP", "DNM" or "do not merge", and CI that isn't green on the PR's head.
 # Only the latest run of each check counts, so a re-run replaces an earlier failure. Skipped checks pass.
